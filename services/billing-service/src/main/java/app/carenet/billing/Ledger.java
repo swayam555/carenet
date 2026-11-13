@@ -130,7 +130,11 @@ public class Ledger {
         Account a = lockActive(rawPatientId);
         if (key != null && entries.findByAccountIdAndIdempotencyKey(a.getId(), key).isPresent()) return statementOf(a);
         a.apply(-amount);
-        String desc = "Payment by " + m.replace('_', ' ').toLowerCase(Locale.ROOT);
+        String desc = "Payment by " + switch (m) {
+            case "UPI" -> "UPI";
+            case "BANK_TRANSFER" -> "bank transfer";
+            default -> m.toLowerCase(Locale.ROOT);
+        };
         entries.save(new LedgerEntry(a.getId(), "PAYMENT", desc, amount, m, ref, key, a.getBalanceMinor(), now()));
         return statementOf(a);
     }
