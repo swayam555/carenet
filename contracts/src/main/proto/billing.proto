@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package carenet.billing.v1;
+
+option java_multiple_files = true;
+option java_package = "app.carenet.contracts.billing";
+
+// Billing is only reachable over gRPC, from inside the cluster.
+// Money is always in minor units (paise for INR) so no floating point is involved.
+service BillingService {
+  // Opens the account for a patient. Calling it again for the same patient returns the existing account.
+  rpc CreateBillingAccount(CreateAccountRequest) returns (BillingAccount);
+  rpc GetBillingAccount(AccountRef) returns (AccountStatement);
+  rpc AddCharge(ChargeRequest) returns (AccountStatement);
+  rpc RecordPayment(PaymentRequest) returns (AccountStatement);
+  // Closing keeps the history; no more charges or payments are accepted.
+  rpc CloseBillingAccount(AccountRef) returns (BillingAccount);
+}
+
+message CreateAccountRequest {
+  string patient_id = 1;
+  string name = 2;
+  string email = 3;
+}
+
+message AccountRef {
+  string patient_id = 1;
+}
+
+message ChargeRequest {
+  string patient_id = 1;
+  string description = 2;
+  int64 amount_minor = 3;
+  // Optional client-chosen key: repeating a request with the same key does not charge twice.
+  string idempotency_key = 4;
+}
+
+message PaymentRequest {
+  string patient_id = 1;
+  int64 amount_minor = 2;
+  string method = 3; // CASH, CARD, UPI, INSURANCE, BANK_TRANSFER
+  string reference = 4;
+  string idempotency_key = 5;
+}
+
+message BillingAccount {
+  string account_id = 1;
+  string patient_id = 2;
+  string account_number = 3; // human friendly, e.g. CN-000042
+  string status = 4;         // ACTIVE or CLOSED
+  string currency = 5;
+  int64 balance_minor = 6;   // positive = the patient owes money
+  string created_at = 7;     // ISO-8601
+}
+
+message LedgerEntry {
+  string id = 1;
+  string kind = 2;           // CHARGE or PAYMENT
+  string description = 3;
+  int64 amount_minor = 4;
+  string method = 5;
+  string reference = 6;
+  string created_at = 7;
+  int64 balance_after_minor = 8;
+}
+
+message AccountStatement {
+  BillingAccount account = 1;
+  repeated LedgerEntry entries = 2; // newest first
+  int64 total_charged_minor = 3;
+  int64 total_paid_minor = 4;
+}

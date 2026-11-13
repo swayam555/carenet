@@ -1,0 +1,27 @@
+@token = paste-a-staff-token-here
+@id = paste-a-patient-id-here
+
+### Statement: balance, totals and ledger (newest first)
+GET http://localhost:4004/api/patients/{{id}}/billing
+Authorization: Bearer {{token}}
+
+### Add a charge (amount in rupees, at most 2 decimals)
+POST http://localhost:4004/api/patients/{{id}}/billing/charges
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"description": "Consultation", "amount": 1250.50, "idempotencyKey": "charge-demo-1"}
+
+### Same key again: no second charge
+POST http://localhost:4004/api/patients/{{id}}/billing/charges
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"description": "Consultation", "amount": 1250.50, "idempotencyKey": "charge-demo-1"}
+
+### Record a payment
+POST http://localhost:4004/api/patients/{{id}}/billing/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 1000, "method": "UPI", "reference": "UPI-431299", "idempotencyKey": "pay-demo-1"}

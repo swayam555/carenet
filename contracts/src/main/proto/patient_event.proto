@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package carenet.events.v1;
+
+option java_multiple_files = true;
+option java_package = "app.carenet.contracts.events";
+
+// Published by patient-service on the "patient-events" topic, keyed by patient id.
+// Every consumer group (analytics, notifications) receives every event.
+message PatientEvent {
+  string event_id = 1;     // unique; consumers use it to ignore redeliveries
+  EventType type = 2;
+  string patient_id = 3;
+  string name = 4;
+  string email = 5;
+  string occurred_at = 6;  // ISO-8601 instant
+  string actor = 7;        // email of the staff member who made the change
+  string date_of_birth = 8;
+  string gender = 9;
+
+  enum EventType {
+    EVENT_TYPE_UNSPECIFIED = 0;
+    PATIENT_CREATED = 1;
+    PATIENT_UPDATED = 2;
+    PATIENT_DELETED = 3;
+  }
+}

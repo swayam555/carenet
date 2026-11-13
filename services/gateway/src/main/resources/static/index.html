@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carenet</title>
+  <meta name="description" content="Carenet clinic console: patients, billing, analytics and notifications.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="login-view" class="login hidden">
+    <form class="card login-card" id="login-form" novalidate>
+      <div class="brand big"><span class="logo" aria-hidden="true"></span>Carenet</div>
+      <h1 id="login-title">Sign in</h1>
+      <p class="muted" id="login-sub">Clinic console for patients, billing and reports.</p>
+      <div class="field hidden" id="reg-name-field">
+        <label for="reg-name">Your name</label>
+        <input id="reg-name" name="name" autocomplete="name">
+        <span class="err" data-for="name"></span>
+      </div>
+      <div class="field">
+        <label for="login-email">Email</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required>
+        <span class="err" data-for="email"></span>
+      </div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <span class="err" data-for="password"></span>
+      </div>
+      <p class="alert hidden" id="login-error" role="alert"></p>
+      <button class="btn primary wide" id="login-submit" type="submit">Sign in</button>
+      <p class="muted small center" id="signup-switch"></p>
+    </form>
+  </div>
+
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <a class="brand" href="#/patients"><span class="logo" aria-hidden="true"></span>Carenet</a>
+      <button class="btn ghost menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav id="nav" class="nav">
+        <a href="#/patients" data-nav="patients">Patients</a>
+        <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+        <a href="#/notifications" data-nav="notifications">Notifications</a>
+        <a href="#/system" data-nav="system">System</a>
+        <a href="#/users" data-nav="users" class="admin-only">Users</a>
+        <a href="#/account" data-nav="account" id="who">Account</a>
+      </nav>
+    </header>
+    <main id="main" class="main" tabindex="-1"></main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

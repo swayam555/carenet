@@ -1,0 +1,9 @@
+# Live-edit the web console without rebuilding the gateway image:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d gateway
+#   scripts/sync-console.sh            # run again after each edit
+# The gateway then serves /tmp/console first and falls back to the files baked into the image.
+# (A bind mount would be simpler, but Docker Desktop's file sharing can serve stale copies of edited files.)
+services:
+  gateway:
+    environment:
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/tmp/console/,classpath:/static/

@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: patient-service
+  datasource:
+    url: ${CARENET_DB_URL:jdbc:h2:mem:patients;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${CARENET_DB_USER:sa}
+    password: ${CARENET_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 3000
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+
+server:
+  port: ${PORT:4000}
+
+carenet:
+  topic: ${CARENET_PATIENT_TOPIC:patient-events}
+  billing:
+    address: ${BILLING_SERVICE_ADDRESS:localhost}
+    port: ${BILLING_SERVICE_GRPC_PORT:9001}
+    deadline-ms: ${BILLING_DEADLINE_MS:5000}
+  outbox:
+    sweep-ms: ${CARENET_OUTBOX_SWEEP_MS:5000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /patients/v3/api-docs
+  swagger-ui:
+    path: /patients/docs
+
+logging:
+  level:
+    org.hibernate.orm.deprecation: error
+    org.apache.kafka: warn

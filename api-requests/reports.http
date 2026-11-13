@@ -1,0 +1,17 @@
+@token = paste-a-token-here
+
+### Clinic statistics (no names or emails)
+GET http://localhost:4004/api/analytics/summary?days=30
+Authorization: Bearer {{token}}
+
+### Patient emails
+GET http://localhost:4004/api/notifications?status=&q=&page=0
+Authorization: Bearer {{token}}
+
+### Email counts by status, and whether SMTP is set up
+GET http://localhost:4004/api/notifications/stats
+Authorization: Bearer {{token}}
+
+### Send one again (STAFF or ADMIN)
+POST http://localhost:4004/api/notifications/NOTIFICATION_ID/resend
+Authorization: Bearer {{token}}

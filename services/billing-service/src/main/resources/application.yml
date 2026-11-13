@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: billing-service
+  datasource:
+    url: ${CARENET_DB_URL:jdbc:h2:mem:billing;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${CARENET_DB_USER:sa}
+    password: ${CARENET_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:4001}
+
+carenet:
+  grpc:
+    port: ${BILLING_GRPC_PORT:9001}
+  currency: ${CARENET_CURRENCY:INR}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    org.hibernate.orm.deprecation: error

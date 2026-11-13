@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${CARENET_DB_URL:jdbc:h2:mem:auth;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${CARENET_DB_USER:sa}
+    password: ${CARENET_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:4005}
+
+carenet:
+  jwt-secret: ${CARENET_JWT_SECRET:}
+  token-minutes: ${CARENET_TOKEN_MINUTES:480}
+  bcrypt-cost: ${CARENET_BCRYPT_COST:12}
+  open-signup: ${CARENET_OPEN_SIGNUP:true}
+  login-attempts: ${CARENET_LOGIN_ATTEMPTS:5}
+  login-window-seconds: ${CARENET_LOGIN_WINDOW:300}
+  admin-email: ${CARENET_ADMIN_EMAIL:admin@carenet.local}
+  admin-password: ${CARENET_ADMIN_PASSWORD:}
+  demo-users: ${CARENET_DEMO_USERS:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /auth/v3/api-docs
+  swagger-ui:
+    path: /auth/docs
+
+logging:
+  level:
+    org.hibernate.orm.deprecation: error

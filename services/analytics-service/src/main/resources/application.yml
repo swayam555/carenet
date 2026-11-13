@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: analytics-service
+  datasource:
+    url: ${CARENET_DB_URL:jdbc:h2:mem:analytics;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${CARENET_DB_USER:sa}
+    password: ${CARENET_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: analytics
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+
+server:
+  port: ${PORT:4002}
+
+carenet:
+  topic: ${CARENET_PATIENT_TOPIC:patient-events}
+  listen: ${CARENET_LISTEN:true}
+  timezone: ${CARENET_TIMEZONE:Asia/Kolkata}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.hibernate.orm.deprecation: error
+    org.apache.kafka: warn

@@ -1,0 +1,46 @@
+@token = paste-a-staff-token-here
+@id = paste-a-patient-id-here
+
+### Register a patient (opens a billing account over gRPC)
+POST http://localhost:4004/api/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Ananya Rao", "email": "ananya@example.com", "phone": "+91 98200 11223", "gender": "FEMALE",
+ "dateOfBirth": "1988-02-29", "address": "4 Lake View, Bengaluru", "registeredDate": "2026-11-10",
+ "notes": "Allergic to penicillin"}
+
+### Validation errors come back per field
+POST http://localhost:4004/api/patients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "", "email": "not-an-email", "dateOfBirth": "2999-01-01"}
+
+### Search, page and sort
+GET http://localhost:4004/api/patients?q=rao&page=0&size=20&sort=name&dir=asc
+Authorization: Bearer {{token}}
+
+### One patient (includes "version" and the billing status)
+GET http://localhost:4004/api/patients/{{id}}
+Authorization: Bearer {{token}}
+
+### Update; send the version you read to get 409 if someone else saved first
+PUT http://localhost:4004/api/patients/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Ananya R. Rao", "email": "ananya@example.com", "dateOfBirth": "1988-02-29",
+ "address": "9 Hill Road, Bengaluru", "registeredDate": "2026-11-10", "version": 0}
+
+### Remove (ADMIN token); closes the billing account and keeps its history
+DELETE http://localhost:4004/api/patients/{{id}}
+Authorization: Bearer {{token}}
+
+### Work waiting between services
+GET http://localhost:4004/api/patients/system/backlog
+Authorization: Bearer {{token}}
+
+### Retry waiting work now
+POST http://localhost:4004/api/patients/system/retry
+Authorization: Bearer {{token}}

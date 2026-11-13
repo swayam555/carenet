@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${CARENET_DB_URL:jdbc:h2:mem:notifications;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${CARENET_DB_USER:sa}
+    password: ${CARENET_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+  # Set CARENET_SMTP_HOST (and user/password) to send real email. Without it, messages are only recorded.
+  mail:
+    host: ${CARENET_SMTP_HOST:}
+    port: ${CARENET_SMTP_PORT:587}
+    username: ${CARENET_SMTP_USER:}
+    password: ${CARENET_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${CARENET_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${CARENET_SMTP_STARTTLS:true}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
+server:
+  port: ${PORT:4003}
+
+carenet:
+  topic: ${CARENET_PATIENT_TOPIC:patient-events}
+  listen: ${CARENET_LISTEN:true}
+  clinic-name: ${CARENET_CLINIC_NAME:Carenet Clinic}
+  mail-from: ${CARENET_MAIL_FROM:Carenet Clinic <no-reply@carenet.local>}
+  notify-updates: ${CARENET_NOTIFY_UPDATES:true}
+  max-attempts: 5
+  retry-ms: ${CARENET_MAIL_RETRY_MS:60000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  health:
+    mail:
+      enabled: false
+
+logging:
+  level:
+    org.hibernate.orm.deprecation: error
+    org.apache.kafka: warn

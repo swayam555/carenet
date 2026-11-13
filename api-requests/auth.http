@@ -1,0 +1,44 @@
+### Sign in (copy "token" into @token in the other files)
+POST http://localhost:4004/auth/login
+Content-Type: application/json
+
+{"email": "staff@carenet.local", "password": "carenet-demo"}
+
+### Sign-in settings (is open sign-up on?)
+GET http://localhost:4004/auth/config
+
+### Create a view-only account (needs CARENET_OPEN_SIGNUP=true)
+POST http://localhost:4004/auth/register
+Content-Type: application/json
+
+{"name": "Front Desk Two", "email": "desk2@carenet.local", "password": "desk-pass-2026"}
+
+### Who am I
+@token = paste-a-token-here
+GET http://localhost:4004/auth/me
+Authorization: Bearer {{token}}
+
+### Change my password (signs out other sessions)
+PUT http://localhost:4004/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"currentPassword": "carenet-demo", "newPassword": "a-new-password-2026"}
+
+### List users (ADMIN token)
+GET http://localhost:4004/auth/users
+Authorization: Bearer {{token}}
+
+### Create a user (ADMIN token)
+POST http://localhost:4004/auth/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Ravi Kumar", "email": "ravi@carenet.local", "role": "STAFF", "password": "ravi-pass-2026"}
+
+### Change a role or disable a user (ADMIN token); their tokens stop working at once
+PATCH http://localhost:4004/auth/users/USER_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"role": "VIEWER", "active": false}

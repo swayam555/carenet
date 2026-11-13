@@ -1,0 +1,170 @@
+# Carenet: the gateway on http://localhost:4004 is the only published port.
+name: carenet
+
+x-service: &service
+  restart: unless-stopped
+  mem_limit: 320m
+  networks: [carenet]
+
+x-db-env: &db-env
+  CARENET_DB_PASSWORD: ${CARENET_DB_PASSWORD:-carenet-dev-db}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: carenet_root
+      POSTGRES_PASSWORD: ${CARENET_DB_ROOT_PASSWORD:-carenet-root-dev}
+      POSTGRES_DB: postgres
+      <<: *db-env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres-init.sh:/docker-entrypoint-initdb.d/10-carenet.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carenet_root -d notifications"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+    restart: unless-stopped
+    networks: [carenet]
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xmx256m -Xms256m
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 15s
+      retries: 20
+      start_period: 15s
+    mem_limit: 512m
+    restart: unless-stopped
+    networks: [carenet]
+
+  # Creates the patient-events topic (3 partitions, keyed by patient) before anyone produces or consumes.
+  kafka-init:
+    image: apache/kafka:3.9.0
+    depends_on:
+      kafka: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic patient-events --partitions 3 --replication-factor 1"]
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx128m
+    restart: "no"
+    networks: [carenet]
+
+  auth-service:
+    <<: *service
+    build: { context: ., target: auth-service }
+    image: carenet/auth-service:1.0.0
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      CARENET_DB_URL: jdbc:postgresql://postgres:5432/auth
+      CARENET_DB_USER: auth_svc
+      <<: *db-env
+      CARENET_JWT_SECRET: ${CARENET_JWT_SECRET:-change-me-carenet-dev-secret-0123456789}
+      CARENET_ADMIN_EMAIL: ${CARENET_ADMIN_EMAIL:-admin@carenet.local}
+      CARENET_ADMIN_PASSWORD: ${CARENET_ADMIN_PASSWORD:-carenet-admin}
+      CARENET_DEMO_USERS: ${CARENET_DEMO_USERS:-true}
+      CARENET_OPEN_SIGNUP: ${CARENET_OPEN_SIGNUP:-true}
+
+  billing-service:
+    <<: *service
+    build: { context: ., target: billing-service }
+    image: carenet/billing-service:1.0.0
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      CARENET_DB_URL: jdbc:postgresql://postgres:5432/billing
+      CARENET_DB_USER: billing_svc
+      <<: *db-env
+      BILLING_GRPC_PORT: 9001
+
+  patient-service:
+    <<: *service
+    build: { context: ., target: patient-service }
+    image: carenet/patient-service:1.0.0
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      billing-service: { condition: service_started }
+    environment:
+      CARENET_DB_URL: jdbc:postgresql://postgres:5432/patients
+      CARENET_DB_USER: patients_svc
+      <<: *db-env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      BILLING_SERVICE_ADDRESS: billing-service
+      BILLING_SERVICE_GRPC_PORT: 9001
+      # Remote debugging: uncomment, publish 5005, and attach your IDE.
+      # JAVA_TOOL_OPTIONS: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 -XX:MaxRAMPercentage=70 -XX:+UseSerialGC
+
+  analytics-service:
+    <<: *service
+    build: { context: ., target: analytics-service }
+    image: carenet/analytics-service:1.0.0
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    environment:
+      CARENET_DB_URL: jdbc:postgresql://postgres:5432/analytics
+      CARENET_DB_USER: analytics_svc
+      <<: *db-env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+  notification-service:
+    <<: *service
+    build: { context: ., target: notification-service }
+    image: carenet/notification-service:1.0.0
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    environment:
+      CARENET_DB_URL: jdbc:postgresql://postgres:5432/notifications
+      CARENET_DB_USER: notifications_svc
+      <<: *db-env
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CARENET_CLINIC_NAME: ${CARENET_CLINIC_NAME:-Carenet Clinic}
+      CARENET_MAIL_FROM: ${CARENET_MAIL_FROM:-Carenet Clinic <no-reply@carenet.local>}
+      CARENET_SMTP_HOST: ${CARENET_SMTP_HOST:-}
+      CARENET_SMTP_PORT: ${CARENET_SMTP_PORT:-587}
+      CARENET_SMTP_USER: ${CARENET_SMTP_USER:-}
+      CARENET_SMTP_PASSWORD: ${CARENET_SMTP_PASSWORD:-}
+
+  gateway:
+    <<: *service
+    build: { context: ., target: gateway }
+    image: carenet/gateway:1.0.0
+    depends_on:
+      auth-service: { condition: service_healthy }
+      patient-service: { condition: service_healthy }
+    ports: ["${CARENET_PORT:-4004}:4004"]
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:4005
+      PATIENT_SERVICE_URL: http://patient-service:4000
+      ANALYTICS_SERVICE_URL: http://analytics-service:4002
+      NOTIFICATION_SERVICE_URL: http://notification-service:4003
+
+networks:
+  carenet: {}
+
+volumes:
+  pgdata: {}
+  kafkadata: {}
