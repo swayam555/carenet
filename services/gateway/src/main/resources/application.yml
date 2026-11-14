@@ -1,4 +1,10 @@
 spring:
+  # Reproducible builds stamp every file 1980-02-01, so Last-Modified never changes and
+  # browsers would keep a stale app.js after an upgrade. Send no Last-Modified instead.
+  web:
+    resources:
+      cache:
+        use-last-modified: false
   application:
     name: gateway
   cloud:

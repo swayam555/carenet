@@ -109,7 +109,8 @@ class CarenetEndToEndTest {
         assertEquals("WELCOME", mails.get("items").get(0).get("kind").asString());
 
         // edits are versioned
-        long version = created.body().get("version").asLong();
+        // the version after billing opened the account: a retried open writes the row again
+        long version = p.get("version").asLong();
         var update = new java.util.HashMap<>(patient("Ananya R. Rao", email));
         update.put("version", version);
         assertEquals(200, call("PUT", "/api/patients/" + id, staff, update).status());

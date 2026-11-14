@@ -162,7 +162,13 @@ class PatientApiTest {
         mvc.perform(get("/patients")).andExpect(status().isUnauthorized());
         mvc.perform(get("/patients").header("X-User-Id", "x").header("X-User-Role", "ROOT")).andExpect(status().isUnauthorized());
         create("VIEWER", body("V", "v@x.io")).andExpect(status().isForbidden()).andExpect(jsonPath("$.message", containsString("viewer")));
+        // the role is checked before the body: a viewer gets 403, not the validation rules, and no login gets 401
+        create("VIEWER", "{}").andExpect(status().isForbidden());
+        mvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(as("VIEWER", post("/patients/system/retry"))).andExpect(status().isForbidden());
         String id = created("Del Patient").get("id").asString();
+        mvc.perform(as("VIEWER", put("/patients/" + id)).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(as("VIEWER", post("/patients/" + id + "/billing/payments")).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
         mvc.perform(as("STAFF", delete("/patients/" + id))).andExpect(status().isForbidden());
         mvc.perform(as("ADMIN", delete("/patients/" + id))).andExpect(status().isNoContent());
         mvc.perform(as("ADMIN", get("/patients/" + id))).andExpect(status().isNotFound());

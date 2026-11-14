@@ -143,6 +143,10 @@ scripts/sync-console.sh        # run again after each change to services/gateway
 
 To debug patient-service from an IDE, uncomment the `JAVA_TOOL_OPTIONS` line in `docker-compose.yml`, publish port 5005 and attach a remote debugger.
 
+## Feature map
+
+[FEATURES.md](FEATURES.md) maps each feature of the reference patient management microservices to where Carenet implements it and how it was tested.
+
 ## Tests
 
 ```bash
